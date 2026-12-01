@@ -1,12 +1,14 @@
-// PgvectorKeywordRetriever with its default matching ({ strategy:
-// 'frequency', dropTokensThreshold: 10 }) on a Postgres server of its own
+// PgvectorKeywordRetriever with DropMostFrequent({ dropTokensThreshold: 10 }),
+// the former default, on a Postgres server of its own
 // (#5669 step 6): a generated to_tsvector('english', text) column and a GIN
 // index made after the load, then ANALYZE. Each statement of a search runs on
 // a pooled client after SET statement_timeout = 20000, as the step 6 probe
 // ran it. The server is @zukhruf/testing's, on the Docker engine that
 // DOCKER_HOST or DOCKER_CONTEXT selects.
 import {
+  DropMostFrequent,
   PgvectorKeywordRetriever,
+  PostgresKeywordIndex,
   PostgresPassageStore,
   type PostgresSession,
 } from '@zukhruf/retrieval/postgres';
@@ -73,8 +75,10 @@ class PostgresEngine implements KeywordEngine {
       metadata: (columns) => columns,
     });
     return new PgvectorKeywordRetriever({
-      store,
-      index: { column: 'keywords' },
+      matching: new DropMostFrequent(
+        new PostgresKeywordIndex({ store, column: 'keywords' }),
+        { dropTokensThreshold: 10 },
+      ),
     });
   }
 

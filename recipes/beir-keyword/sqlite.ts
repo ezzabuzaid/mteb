@@ -1,12 +1,14 @@
-// SqliteBM25Retriever with its default matching ({ operator: 'OR',
-// cutoffFrequency: 20_000 }) over an FTS5 index with the porter tokenizer, in
-// a database file of its own (#5669 step 5).
+// SqliteBM25Retriever with CommonTermsMatch({ cutoffFrequency: 20_000 }), the
+// former default, over an FTS5 index with the porter tokenizer, in a database
+// file of its own (#5669 step 5).
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 
 import { type TemporaryDirectory, TemporaryFiles } from '@zukhruf/fs';
 import {
+  CommonTermsMatch,
   SqliteBM25Retriever,
+  SqliteKeywordIndex,
   SqlitePassageStore,
 } from '@zukhruf/retrieval/sqlite';
 import { UnchangedJournal, open } from '@zukhruf/sqlite-open';
@@ -42,7 +44,12 @@ class SqliteEngine implements KeywordEngine {
       passages: 'passages',
       metadata: (columns) => columns,
     });
-    return new SqliteBM25Retriever({ store, index: 'idx' });
+    return new SqliteBM25Retriever({
+      matching: new CommonTermsMatch(
+        new SqliteKeywordIndex({ store, table: 'idx' }),
+        { cutoffFrequency: 20_000 },
+      ),
+    });
   }
 
   async [Symbol.asyncDispose]() {

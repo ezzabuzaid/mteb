@@ -7,7 +7,7 @@
   "dependencies": {
     "@zukhruf/evals": "^0.8.274",
     "@zukhruf/fs": "^0.8.274",
-    "@zukhruf/retrieval": "^0.8.274",
+    "@zukhruf/retrieval": "^0.8.279",
     "@zukhruf/sqlite-open": "^0.8.274",
     "@zukhruf/statistics": "^0.8.274",
     "@zukhruf/testing": "^0.8.274",

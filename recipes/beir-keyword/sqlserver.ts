@@ -1,7 +1,7 @@
-// SqlServerKeywordRetriever with its default matching ({ predicate:
-// 'FREETEXT' }), no filter, so top_n_by_rank is the topK (#5669 step 7), on a
-// SQL Server of its own with Full-Text Search: [text] LANGUAGE 1033, STOPLIST
-// = OFF, CHANGE_TRACKING AUTO, waited on until populated. SQLSERVER_IMAGE
+// SqlServerKeywordRetriever with FreeText, the former default, and no
+// filter, so top_n_by_rank is the topK (#5669 step 7), on a SQL Server of its
+// own with Full-Text Search: [text] LANGUAGE 1033, STOPLIST = OFF,
+// CHANGE_TRACKING AUTO, waited on until populated. SQLSERVER_IMAGE
 // names the server image (ADR 0018's rows ran
 // mcr.microsoft.com/mssql/server:2022-latest); the server is
 // @zukhruf/testing's, on the Docker engine that DOCKER_HOST or DOCKER_CONTEXT
@@ -10,6 +10,8 @@
 import { SQLSERVER_IMAGE } from './startup.ts';
 
 import {
+  FreeText,
+  SqlServerKeywordIndex,
   SqlServerKeywordRetriever,
   SqlServerPassageStore,
   type SqlServerSession,
@@ -101,8 +103,9 @@ class SqlServerEngine implements KeywordEngine {
       metadata: (columns) => columns,
     });
     return new SqlServerKeywordRetriever({
-      store,
-      index: { table: 'passages' },
+      matching: new FreeText(
+        new SqlServerKeywordIndex({ store, table: 'passages' }),
+      ),
     });
   }
 
