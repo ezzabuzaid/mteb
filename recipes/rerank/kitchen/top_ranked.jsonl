@@ -1,0 +1,6 @@
+{"query-id": "q1", "corpus-ids": ["k01", "k03", "k02", "k12"]}
+{"query-id": "q2", "corpus-ids": ["k06", "k01", "k05", "k03"]}
+{"query-id": "q3", "corpus-ids": ["k12", "k07", "k08", "k11"]}
+{"query-id": "q4", "corpus-ids": ["k10", "k01", "k09", "k03"]}
+{"query-id": "q5", "corpus-ids": ["k08", "k11", "k07", "k12"]}
+{"query-id": "q6", "corpus-ids": ["k03", "k01", "k04", "k12"]}

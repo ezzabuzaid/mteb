@@ -1,0 +1,15 @@
+{
+  "name": "@mteb/custom-task",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A retrieval task on your own corpus and qrels, scored by MTEB's rules: a BM25 baseline, an embedding model of your own through AiSdkEncoder, and their hybrid.",
+  "dependencies": {
+    "@ai-sdk/provider": "^4.0.39",
+    "@zukhruf/evals": "^0.8.274",
+    "@zukhruf/mteb": "*"
+  },
+  "devDependencies": {
+    "promptfoo": "0.126.0"
+  }
+}

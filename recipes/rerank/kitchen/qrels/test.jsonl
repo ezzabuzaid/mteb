@@ -1,0 +1,9 @@
+{"query-id": "q1", "corpus-id": "k02", "score": 2}
+{"query-id": "q1", "corpus-id": "k01", "score": 1}
+{"query-id": "q2", "corpus-id": "k05", "score": 2}
+{"query-id": "q3", "corpus-id": "k11", "score": 2}
+{"query-id": "q4", "corpus-id": "k09", "score": 2}
+{"query-id": "q5", "corpus-id": "k07", "score": 2}
+{"query-id": "q5", "corpus-id": "k08", "score": 1}
+{"query-id": "q6", "corpus-id": "k04", "score": 2}
+{"query-id": "q6", "corpus-id": "k03", "score": 1}

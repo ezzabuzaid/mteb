@@ -1,0 +1,20 @@
+{"_id": "a01", "title": "Change your password", "text": "Open Settings, choose Account, and select Change password. Enter the old password once and the new password twice."}
+{"_id": "a02", "title": "Reset a forgotten password", "text": "On the sign-in page, select Forgot password. We send a reset link to the email address of your account. The link expires after one hour."}
+{"_id": "a03", "title": "Turn on two-step verification", "text": "Two-step verification asks for a code from your phone at each sign-in. Turn it on in Settings, Account, Security."}
+{"_id": "a04", "title": "Export your notes", "text": "Choose File, then Export, to save every note of a notebook as Markdown or PDF. An export keeps the folders of the notebook."}
+{"_id": "a05", "title": "Import notes from another app", "text": "Import reads Markdown files, plain text and the export files of Evernote. Drop the files on the sidebar, or choose File, then Import."}
+{"_id": "a06", "title": "Share a notebook", "text": "Select Share on a notebook and enter the email address of each person. A person can read the notebook, or read and edit it."}
+{"_id": "a07", "title": "Stop sharing a notebook", "text": "Open the sharing settings of the notebook and remove the person. They lose access at once, and their copies of the notes are deleted."}
+{"_id": "a08", "title": "Sync between devices", "text": "Notes sync through your account on every device where you sign in. A note changed offline syncs when the device is online again."}
+{"_id": "a09", "title": "Fix a sync conflict", "text": "When two devices change the same note offline, the app keeps both versions and marks the note as a conflict. Open it and choose the version to keep."}
+{"_id": "a10", "title": "Restore a deleted note", "text": "Deleted notes stay in the Trash for 30 days. Open the Trash, select the note and choose Restore."}
+{"_id": "a11", "title": "Empty the trash", "text": "Choose Empty Trash to delete every note in the Trash for good. A note deleted from the Trash cannot be restored."}
+{"_id": "a12", "title": "See the history of a note", "text": "Each note keeps a version every time it is saved. Open History in the note menu to compare a version with the current text or to restore it."}
+{"_id": "a13", "title": "Plans and prices", "text": "The free plan holds 100 notes on two devices. The Pro plan costs 4 dollars a month and has no limit on notes or devices."}
+{"_id": "a14", "title": "Cancel your subscription", "text": "Open Settings, Billing, and choose Cancel plan. Pro stays active until the end of the period you paid for, then the account returns to the free plan."}
+{"_id": "a15", "title": "Get a refund", "text": "We refund a yearly plan within 14 days of the payment. Write to support from the Billing page with the date of the payment."}
+{"_id": "a16", "title": "Delete your account", "text": "Deleting the account removes your notes, notebooks and payment details from our servers within 30 days. Export your notes first."}
+{"_id": "a17", "title": "Use the app offline", "text": "Every note you opened before is on the device, so you can read and edit it without a connection. New attachments download when you are online."}
+{"_id": "a18", "title": "Add an attachment", "text": "Drag a file into a note, or choose Insert, then File. An attachment can be up to 200 MB on Pro and 25 MB on the free plan."}
+{"_id": "a19", "title": "Keyboard shortcuts", "text": "Press Command K to search every note, Command N for a new note and Command Shift F to search inside the open note."}
+{"_id": "a20", "title": "Search tips", "text": "Search finds words in the title, the text and the attachments of a note. Put a phrase in quotes to find those words side by side."}

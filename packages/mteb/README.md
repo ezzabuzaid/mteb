@@ -8,18 +8,27 @@ The words in these documents have one meaning each. See the glossary in [CONTEXT
 
 This package has the retrieval and reranking tasks, for text. MTEB's tasks ArguAna and SCIDOCS are ported, with their datasets from the HuggingFace Hub, and so are the models EmbeddingGemma 2 and Qwen3-Embedding with the prompts of MTEB, and the cross-encoders BGE-Reranker-v2-m3, Jina-Reranker-v2, the ms-marco cross-encoders and Qwen3-Reranker. A task of your own keeps its dataset in a folder on disk, and its metadata names that folder as the dataset path.
 
-For the pair classification, STS, clustering, classification, multilabel classification and regression tasks, use Python MTEB 2.26.28. Commit 7da1ff6f of this repository holds their TypeScript ports ([ADR 0003](./docs/adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md)).
+For the pair classification, STS, clustering, classification, multilabel classification and regression tasks, use Python MTEB 2.26.28. Commit c6566f66 of this repository holds their TypeScript ports ([ADR 0003](./docs/adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md)).
 
-The package is private: it is not on npm. A project of this workspace names it in the dependencies of its `package.json`, with `ai` and `promptfoo`, and npm links the workspace package:
+The package is on GitHub only, in [ezzabuzaid/mteb](https://github.com/ezzabuzaid/mteb), not on npm. Clone the repository, install it and build the package:
+
+```sh
+git clone https://github.com/ezzabuzaid/mteb
+cd mteb
+npm install
+npx nx run mteb:build
+```
+
+An eval in a folder of `recipes/` is a package of the workspace: it names the package in the dependencies of its `package.json`, with `promptfoo`, and npm links the workspace package. The [recipes](../../README.md#recipes) are such folders:
 
 ```json
 {
-  "dependencies": { "@zukhruf/mteb": "*", "ai": "^7.0.179" },
+  "dependencies": { "@zukhruf/mteb": "*" },
   "devDependencies": { "promptfoo": "0.126.0" }
 }
 ```
 
-An eval of a task has four files, as in [examples/compare-models/](./examples/compare-models/). The task file gives the task. A task of your own extends `AbsTaskRetrieval`:
+An eval of a task has four files, as in [recipes/compare-models/](../../recipes/compare-models/). The task file gives the task. A task of your own extends `AbsTaskRetrieval`:
 
 ```ts
 // task.ts
@@ -217,7 +226,7 @@ With the task of the BM25 fixture in place of `new ArguAna()`, it prints:
 
 The dict has the 149 keys of MTEB's score dict of a retrieval task: the mean over the tests of each of the 42 scores, `accuracy` (`recall_at_1`, as MTEB reports it for multichoice tasks), MTEB's nAUC of `ndcg`, `map`, `recall`, `precision` and `mrr` at each k for the confidence measures `max`, `std` and `diff1` (`nauc_ndcg_at_10_max`), computed from the scores in each answer, and `main_score`, the score that the task's `mainScore` names. The means are not rounded. MTEB rounds the means of `ndcg`, `map`, `recall`, `precision` and `hit_rate` to 5 digits (`main_score` too, when it is one of them), so round those when you show them. Rounded that way, every key equals the key of Python MTEB (`src/promptfoo/promptfoo.test.ts`). The rows must hold all 42 scores. A test whose call failed counts as an answer with no documents.
 
-The rows of an eval with more than one provider hold the rows of each provider. Give `MtebScores.from` the rows of one provider: `examples/compare-models/scores.ts` filters them by `provider.label`.
+The rows of an eval with more than one provider hold the rows of each provider. Give `MtebScores.from` the rows of one provider: `recipes/compare-models/scores.ts` filters them by `provider.label`.
 
 ## Set a BM25 baseline on your own folder dataset
 
@@ -398,11 +407,11 @@ The cross-encoder sends one pair in each call, and it sends the calls one after 
 
 A ported model gives its encoder through `loadModel`, with the AI SDK embedding model of a server that serves its weights. The encoder adds the prompts that MTEB's numbers used, so the scores can be compared with MTEB's leaderboard.
 
-[examples/compare-models/](./examples/compare-models/) compares EmbeddingGemma 2 and Qwen3-Embedding-0.6B on ArguAna or SCIDOCS, one eval for each task. Its config has a provider for each model (`embeddinggemma.ts`, `qwen3.ts`), and `MTEB_TASK` selects the task (`task.ts`). It sends the texts to two llama.cpp servers that serve the Q8_0 weights: EmbeddingGemma 2 on port 8110 and Qwen3-Embedding on port 8111. `promptfooconfig.ts` has the commands that start the servers. From `packages/mteb`:
+[recipes/compare-models/](../../recipes/compare-models/) compares EmbeddingGemma 2 and Qwen3-Embedding-0.6B on ArguAna or SCIDOCS, one eval for each task. Its config has a provider for each model (`embeddinggemma.ts`, `qwen3.ts`), and `MTEB_TASK` selects the task (`task.ts`). It sends the texts to two llama.cpp servers that serve the Q8_0 weights: EmbeddingGemma 2 on port 8110 and Qwen3-Embedding on port 8111. `promptfooconfig.ts` has the commands that start the servers. From `recipes/compare-models`:
 
 ```sh
-MTEB_TASK=ArguAna npx promptfoo eval -c examples/compare-models/promptfooconfig.ts -o arguana.json
-node examples/compare-models/scores.ts arguana.json
+MTEB_TASK=ArguAna npx promptfoo eval -c promptfooconfig.ts -o arguana.json
+node scores.ts arguana.json
 ```
 
 `scores.ts` prints the main score of each model, as MTEB writes it (5 digits).
@@ -411,7 +420,7 @@ Serve the model so that it takes the longest text of a task whole. llama.cpp ref
 
 A task downloads its files once, to `~/.cache/mteb/datasets`. The keyword arguments of `loadModel`, but `model`, are experiment arguments: a quantized model has an experiment name apart from the full weights.
 
-To test if one model is better than another, and not only higher by chance, compare the two evals with `PairedBootstrap` of `@zukhruf/evals`. To draw them, use `Cutoffs` (a score at each cut-off) and `TestScores` (the score of each test in the two runs) of `@zukhruf/evals/report` ([evals report ADR 0007](../evals/docs/adr/report/0007-cutoffs-draws-a-score-at-each-cut-off-and-test-scores-draws-each-tests-score-in-two-runs.md)).
+To test if one model is better than another, and not only higher by chance, compare the two evals with `PairedBootstrap` of `@zukhruf/evals`. To draw them, use `Cutoffs` (a score at each cut-off) and `TestScores` (the score of each test in the two runs) of `@zukhruf/evals/report` ([evals report ADR 0007](https://github.com/JanuaryLabs/zukhruf/blob/main/packages/evals/docs/adr/report/0007-cutoffs-draws-a-score-at-each-cut-off-and-test-scores-draws-each-tests-score-in-two-runs.md)). The recipe [recipes/compare-runs/](../../recipes/compare-runs/) does both.
 
 ## Track the CO₂ emissions of an eval
 
@@ -462,7 +471,7 @@ Only one tracker can run on a machine at a time. It holds the file `.codecarbon.
 | `TypeError`       | The provider gets a `vars.queryId` that is not a string. `MtebScores.from` gets a row whose answer is not JSON `[{ id, score }]`. A `'dbsf'` or `'rsf'` fusion of `HybridSearch` gets a score that is not finite; MTEB fuses it (#5400).                                                                                                                                                                                                                                                                                                  |
 | `RangeError`      | `MtebScores.from` gets a row that does not hold one of the 42 scores of `retrievalScoreNames`. A fusion of `HybridSearch` gets a weight that is negative or not finite, or only weights of 0; MTEB fuses them (#5400).                                                                                                                                                                                                                                                                                                                    |
 
-A failure that no caller waits for is a process warning, in the shape of [root ADR 0010](../../docs/adr/0010-a-package-warning-names-its-type-code-and-subject-and-keeps-the-failure-as-its-cause.md). A `'warning'` listener reads its type as `name`, its `code`, and its subject in `detail`, one `<term>: <value>` line each. Its `cause` is the failure, and its message ends with the failure's message. `--disable-warning=<code or type>` stops the print. Each type is a class that `@zukhruf/mteb` or `@zukhruf/mteb/promptfoo` exports, so a listener can test `warning instanceof` the class ([root ADR 0011](../../docs/adr/0011-a-package-warning-is-an-instance-of-its-own-class-which-the-package-exports.md)). With two installed copies of the package, `instanceof` fails across the copies, so compare `code`.
+A failure that no caller waits for is a process warning, in the shape of [zukhruf's root ADR 0010](https://github.com/JanuaryLabs/zukhruf/blob/main/docs/adr/0010-a-package-warning-names-its-type-code-and-subject-and-keeps-the-failure-as-its-cause.md). A `'warning'` listener reads its type as `name`, its `code`, and its subject in `detail`, one `<term>: <value>` line each. Its `cause` is the failure, and its message ends with the failure's message. `--disable-warning=<code or type>` stops the print. Each type is a class that `@zukhruf/mteb` or `@zukhruf/mteb/promptfoo` exports, so a listener can test `warning instanceof` the class ([zukhruf's root ADR 0011](https://github.com/JanuaryLabs/zukhruf/blob/main/docs/adr/0011-a-package-warning-is-an-instance-of-its-own-class-which-the-package-exports.md)). With two installed copies of the package, `instanceof` fails across the copies, so compare `code`.
 
 | Warning                    | Code                                | Detail             | When                                                                                                                                                                  |
 | -------------------------- | ----------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -773,7 +782,7 @@ export {
 **Decisions**
 
 - [ADR 0001](./docs/adr/0001-the-package-is-a-port-of-mteb.md): the package is a port of MTEB.
-- [ADR 0002](./docs/adr/0002-the-package-is-private-and-is-reached-through-a-workspace-path.md): the package is private and is reached through a workspace path.
+- [ADR 0002](./docs/adr/0002-the-package-is-private-and-is-reached-through-a-workspace-path.md): the package is private and is reached through a workspace path (superseded on 2026-12-01: the package lives in its own public repository, ezzabuzaid/mteb, on GitHub only).
 - [ADR 0003](./docs/adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md): the package keeps the retrieval and reranking tasks only.
 - [ADR 0004](./docs/adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md): the package runs its retrieval evals on promptfoo, and keeps no runner, result files or report.
 

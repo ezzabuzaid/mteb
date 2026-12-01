@@ -1,0 +1,10 @@
+{
+  "name": "@mteb/abstention",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Measures how well the scores of a retrieval model predict its quality, with the nAUC and confidence scores of @zukhruf/evals, as MTEB computes them.",
+  "dependencies": {
+    "@zukhruf/evals": "^0.8.274"
+  }
+}

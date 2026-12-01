@@ -1,0 +1,31 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compileOnSave": false,
+  "files": [],
+  "references": [
+    {
+      "path": "./.husky"
+    },
+    {
+      "path": "./packages/mteb"
+    },
+    {
+      "path": "./recipes/compare-models"
+    },
+    {
+      "path": "./recipes/beir-keyword"
+    },
+    {
+      "path": "./recipes/compare-runs"
+    },
+    {
+      "path": "./recipes/custom-task"
+    },
+    {
+      "path": "./recipes/abstention"
+    },
+    {
+      "path": "./recipes/rerank"
+    }
+  ]
+}

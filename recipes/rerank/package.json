@@ -1,0 +1,15 @@
+{
+  "name": "@mteb/rerank",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A reranking task with a top_ranked config: the order of a first search against a reranking model of your own through AiSdkReranker.",
+  "dependencies": {
+    "@ai-sdk/provider": "^4.0.39",
+    "@zukhruf/evals": "^0.8.274",
+    "@zukhruf/mteb": "*"
+  },
+  "devDependencies": {
+    "promptfoo": "0.126.0"
+  }
+}

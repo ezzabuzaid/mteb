@@ -1,11 +1,11 @@
-// The main score of each model of a promptfoo output file of
-// promptfooconfig.ts, as MTEB writes it: node scores.ts <out.json>
+// MTEB's score dict of each provider of a promptfoo output file of
+// promptfooconfig.ts: node scores.ts <out.json>
 import { readFile } from 'node:fs/promises';
 
 import type { PromptfooResult } from '@zukhruf/evals/promptfoo';
+import { MtebScores } from '@zukhruf/mteb/promptfoo';
 
-import { MtebScores } from '../../src/promptfoo/index.ts';
-import { task } from './task.ts';
+import { Faq } from './task.ts';
 
 const [file] = process.argv.slice(2);
 if (file === undefined) throw new Error('node scores.ts <out.json>');
@@ -17,13 +17,23 @@ const output: {
   };
 } = JSON.parse(await readFile(file, 'utf8'));
 const { results } = output.results;
-const subject = task();
+const task = new Faq();
+const keys = [
+  'main_score',
+  'ndcg_at_10',
+  'recall_at_10',
+  'mrr_at_10',
+  'nauc_ndcg_at_10_max',
+];
+console.log(['provider', ...keys].map((key) => key.padEnd(20)).join(''));
 for (const label of new Set(results.map(({ provider }) => provider.label))) {
   const scores = MtebScores.from(
     results.filter(({ provider }) => provider.label === label),
-    subject,
+    task,
   );
   console.log(
-    `${label.padEnd(28)} ${subject.metadata.name.padEnd(9)} ${String(scores['main_score']?.toFixed(5)).padStart(8)}`,
+    [label, ...keys.map((key) => (scores[key] ?? Number.NaN).toFixed(5))]
+      .map((cell) => cell.padEnd(20))
+      .join(''),
   );
 }
