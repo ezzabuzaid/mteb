@@ -56,7 +56,7 @@
     "@zukhruf/evals": "^0.8.274",
     "@zukhruf/process": "^0.8.274",
     "@zukhruf/python": "^0.8.274",
-    "@zukhruf/retrieval": "^0.8.274",
+    "@zukhruf/retrieval": "^0.8.279",
     "@zukhruf/statistics": "^0.8.274",
     "ai": "^7.0.179",
     "heap": "^0.2.7",
