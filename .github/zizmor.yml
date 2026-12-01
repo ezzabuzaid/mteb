@@ -1,0 +1,9 @@
+# zizmor (https://docs.zizmor.sh) audits the workflows in CI. Each entry here
+# is a choice, with its reason.
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Tags and @main, not commit hashes, as zukhruf's workflows and the
+        # zukhruf actions this repo uses take them (zukhruf #4675 pins them).
+        '*': ref-pin
