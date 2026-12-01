@@ -6,7 +6,7 @@ This recipe runs the BEIR measurements behind `@zukhruf/retrieval` [ADR 0018](ht
 - Postgres: `PgvectorKeywordRetriever`
 - SQL Server: `SqlServerKeywordRetriever`
 
-Each retriever runs with its default matching and topK 100. The run is one promptfoo eval for each engine and set, and it asks one query at a time.
+Each retriever runs at topK 100 with one match: `CommonTermsMatch` with `cutoffFrequency` 20,000 on SQLite, `DropMostFrequent` with `dropTokensThreshold` 10 on Postgres, and `FreeText` on SQL Server. The run is one promptfoo eval for each engine and set, and it asks one query at a time.
 
 ## Data
 
@@ -66,6 +66,6 @@ DOCKER_HOST=ssh://devbox SQLSERVER_IMAGE=mcr.microsoft.com/mssql/server:2025-lat
 
 ## Postgres on TREC-COVID varies from run to run
 
-Postgres's default matching drops terms by their frequency in `pg_stats`. On TREC-COVID, three runs gave nDCG@10 0.4234, 0.4272 and 0.4297. SciFact and NFCorpus gave the same numbers on every run.
+Postgres's `DropMostFrequent` drops terms by their frequency in `pg_stats`. On TREC-COVID, three runs gave nDCG@10 0.4234, 0.4272 and 0.4297. SciFact and NFCorpus gave the same numbers on every run.
 
 The likely cause is how `ANALYZE` collects its statistics: it reads a random sample of 30,000 rows. TREC-COVID has 171,332 passages, so each run sees a different sample. SciFact and NFCorpus are smaller than the sample, so `ANALYZE` reads every row. This cause is inferred from Postgres's sampling and has not been tested.
