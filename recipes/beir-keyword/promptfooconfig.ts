@@ -1,5 +1,5 @@
 // The BEIR runs of @zukhruf/retrieval ADR 0018: each engine's keyword
-// retriever, with its default matching at topK 100, on one BEIR set, one
+// retriever, with the match of its engine at topK 100, on one BEIR set, one
 // query at a time:
 //
 //   node beir.ts scifact
