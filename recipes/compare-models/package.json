@@ -1,0 +1,16 @@
+{
+  "name": "@mteb/compare-models",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Compares EmbeddingGemma 2 and Qwen3-Embedding-0.6B on MTEB's tasks ArguAna and SCIDOCS, with the prompts of MTEB, served by llama.cpp.",
+  "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.94",
+    "@zukhruf/evals": "^0.8.274",
+    "@zukhruf/mteb": "*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "promptfoo": "0.126.0"
+  }
+}

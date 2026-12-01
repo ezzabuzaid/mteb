@@ -1,0 +1,15 @@
+{
+  "name": "@mteb/compare-runs",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tests whether one model beats another on a retrieval task beyond chance, with the paired bootstrap of @zukhruf/evals, and draws the two runs on a page of @zukhruf/evals/report.",
+  "dependencies": {
+    "@types/mdast": "^4.0.4",
+    "@zukhruf/evals": "^0.8.274",
+    "@zukhruf/statistics": "^0.8.274",
+    "mdast-util-gfm-table": "^2.0.1",
+    "mdast-util-to-markdown": "^2.2.5",
+    "pure-rand": "^8.4.2"
+  }
+}

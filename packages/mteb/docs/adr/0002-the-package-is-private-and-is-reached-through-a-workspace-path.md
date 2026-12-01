@@ -2,6 +2,8 @@
 
 Status: Accepted 2026-11-07 by Ezz.
 
+Superseded on 2026-12-01: the package lives in its own public repo, ezzabuzaid/mteb, GitHub only (Ezz); npm still serves the stale 0.4.0 until the registry drops it, zukhruf #6820. The package stays private, with no `publishConfig`, and takes its @zukhruf dependencies from npm with `^0.8.274`. The text below is the decision as it was made in the zukhruf workspace.
+
 Workspace ADR 0001, rule 8, says that npm has no private package. This package breaks that rule. It is a recorded exception.
 
 The `package.json` of the package gave two answers. It had `"private": true`, so Nx tags it `npm:private` and the release skips it. It also had `publishConfig.access: public`, which only a published package reads. Ezz chose a private package on 2026-11-07 (backlog #3935). Thus `publishConfig` goes, and `"private": true` stays.

@@ -1,0 +1,17 @@
+{"query-id": "q01", "corpus-id": "a02", "score": 2}
+{"query-id": "q01", "corpus-id": "a01", "score": 1}
+{"query-id": "q02", "corpus-id": "a15", "score": 2}
+{"query-id": "q02", "corpus-id": "a14", "score": 1}
+{"query-id": "q03", "corpus-id": "a10", "score": 2}
+{"query-id": "q03", "corpus-id": "a12", "score": 1}
+{"query-id": "q04", "corpus-id": "a04", "score": 2}
+{"query-id": "q05", "corpus-id": "a09", "score": 2}
+{"query-id": "q05", "corpus-id": "a08", "score": 1}
+{"query-id": "q06", "corpus-id": "a06", "score": 2}
+{"query-id": "q07", "corpus-id": "a13", "score": 2}
+{"query-id": "q08", "corpus-id": "a17", "score": 2}
+{"query-id": "q08", "corpus-id": "a08", "score": 1}
+{"query-id": "q09", "corpus-id": "a05", "score": 2}
+{"query-id": "q10", "corpus-id": "a18", "score": 2}
+{"query-id": "q11", "corpus-id": "a12", "score": 2}
+{"query-id": "q12", "corpus-id": "a16", "score": 2}

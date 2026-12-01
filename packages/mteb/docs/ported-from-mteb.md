@@ -2,7 +2,7 @@
 
 This package is a port of the retrieval and reranking tasks of [MTEB](https://github.com/embeddings-benchmark/mteb) 2.26.28 (Apache-2.0, see `NOTICE`), run on promptfoo. Each TypeScript module has one Python source module. When MTEB changes, compare the source module at the new tag with the tag on the left, and make the same change here.
 
-The package has the core and the retrieval and reranking tasks, for text. It also ported the pair classification, STS, clustering, classification, multilabel classification and regression tasks, and deleted them on 2026-11-30: Python MTEB 2.26.28 is their reference, and commit 7da1ff6f holds their ports ([ADR 0003](./adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md)). It also ported MTEB's runner (`evaluate.py`, the evaluators), its result files and their cache, its tables and benchmarks, `timing.py`, pytrec_eval, packaging and tabulate, and deleted them on the same day: a promptfoo eval runs a task, `@zukhruf/evals/ranking` gives each score of a query, and commit 36915f45 holds these ports ([ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)). The other modalities (image, audio, video) come later. The types keep the modality fields of MTEB, so that a later step adds a modality without a change of design.
+The package has the core and the retrieval and reranking tasks, for text. It also ported the pair classification, STS, clustering, classification, multilabel classification and regression tasks, and deleted them on 2026-11-30: Python MTEB 2.26.28 is their reference, and commit c6566f66 holds their ports ([ADR 0003](./adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md)). It also ported MTEB's runner (`evaluate.py`, the evaluators), its result files and their cache, its tables and benchmarks, `timing.py`, pytrec_eval, packaging and tabulate, and deleted them on the same day: a promptfoo eval runs a task, `@zukhruf/evals/ranking` gives each score of a query, and commit 59f90771 holds these ports ([ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)). The other modalities (image, audio, video) come later. The types keep the modality fields of MTEB, so that a later step adds a modality without a change of design.
 
 ## Modules
 
@@ -184,7 +184,7 @@ The alias of a field of pydantic (`eval_langs` to `evalLangs`) has two copies: t
 
 On 2026-10-28, a retrieval task on the event-detection sets gvc and anthropic-outlets ran with EmbeddingGemma 2 on llama.cpp, once with MTEB and once with this package. All 112 scores of each set, the nAUC values among them, were equal.
 
-On 2026-10-28, the example `examples/compare-models.ts` of that time (now `examples/compare-models/`) ran the ported models on MTEB's tasks with `evaluate`, with the Q8_0 weights on llama.cpp b11836. The main scores (nDCG@10) and MTEB's published scores:
+On 2026-10-28, the example `examples/compare-models.ts` of that time (now `recipes/compare-models/` of this repository) ran the ported models on MTEB's tasks with `evaluate`, with the Q8_0 weights on llama.cpp b11836. The main scores (nDCG@10) and MTEB's published scores:
 
 | Model                | Task    | This package | MTEB   |
 | -------------------- | ------- | ------------ | ------ |

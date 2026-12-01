@@ -4,13 +4,13 @@ Accepted on 2026-11-30 (#6112).
 
 Decision-makers: Ezz chose the scope on 2026-11-30 ("option 1", backlog #6112) from three options: keep retrieval, delete the package, or keep all seven task families.
 
-The package ported seven task families of MTEB 2.26.28: retrieval and reranking, pair classification, STS, clustering, classification, multilabel classification and regression. On 2026-11-27 Ezz decided that promptfoo runs every eval, mteb too (#6112). Only retrieval fits that runner: `@zukhruf/evals/ranking` scores the ranked list of each query as pytrec_eval 0.5.11 does, one promptfoo test for each query. The bootstrap of `@zukhruf/evals` resamples the tests of a run, and each test has a score of its own ([evals ADR 0010](../../../evals/docs/adr/0010-a-bootstrap-resamples-the-tests-of-a-run-and-recomputes-the-statistic-of-totals.md)). The six other families score a whole run in one step (a logistic regression on the training embeddings, Spearman over all pairs, the best threshold, k-means, r2), so no test of theirs has a score of its own. No package of this workspace or of the other repositories in `~/Desktop/experiments` imports `@zukhruf/mteb` (checked on 2026-11-30).
+The package ported seven task families of MTEB 2.26.28: retrieval and reranking, pair classification, STS, clustering, classification, multilabel classification and regression. On 2026-11-27 Ezz decided that promptfoo runs every eval, mteb too (#6112). Only retrieval fits that runner: `@zukhruf/evals/ranking` scores the ranked list of each query as pytrec_eval 0.5.11 does, one promptfoo test for each query. The bootstrap of `@zukhruf/evals` resamples the tests of a run, and each test has a score of its own ([evals ADR 0010](https://github.com/JanuaryLabs/zukhruf/blob/main/packages/evals/docs/adr/0010-a-bootstrap-resamples-the-tests-of-a-run-and-recomputes-the-statistic-of-totals.md)). The six other families score a whole run in one step (a logistic regression on the training embeddings, Spearman over all pairs, the best threshold, k-means, r2), so no test of theirs has a score of its own. No package of this workspace or of the other repositories in `~/Desktop/experiments` imports `@zukhruf/mteb` (checked on 2026-11-30).
 
 ## Decision
 
 The package keeps the retrieval and reranking tasks, and deletes the six other task families: their abstract tasks, evaluators, ported tasks, the ports of scikit-learn and SciPy that only they call (L-BFGS-B, logistic regression, linear regression, k-means, nearest neighbours, the iterative stratification), their tests and their fixtures.
 
-For these six families, use Python MTEB 2.26.28. Commit 7da1ff6f of this repository holds their TypeScript ports, with their golden tests.
+For these six families, use Python MTEB 2.26.28. Commit c6566f66 of this repository (7da1ff6f of zukhruf) holds their TypeScript ports, with their golden tests.
 
 ## Considered Options
 
