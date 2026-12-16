@@ -1,11 +1,11 @@
 import { z } from 'zod';
 
+import { DatasetCard } from '@zukhruf/evals/hugging-face';
+
 import {
   type DatasetRepository,
   type HubOptions,
   datasetRepository,
-  metadataConfigs,
-  readCardData,
 } from '../dependencies/datasets.ts';
 import type {
   CorpusRow,
@@ -170,7 +170,7 @@ export class RetrievalDatasetLoader {
   }
 
   // The split of a config: the split of the loader, or the only one.
-  #splitOf(name: string, config: Config): string {
+  #splitOf(config: Config): string {
     if (config.splits.has(this.split)) return this.split;
     const splits = [...config.splits.keys()];
     if (splits.length === 1 && splits[0] !== undefined) return splits[0];
@@ -189,7 +189,7 @@ export class RetrievalDatasetLoader {
         `BuilderConfig '${name}' not found. Available: ${JSON.stringify([...configs.keys()])}`,
       );
     const rows: unknown[] = [];
-    for (const path of config.splits.get(this.#splitOf(name, config)) ?? []) {
+    for (const path of config.splits.get(this.#splitOf(config)) ?? []) {
       if (!path.endsWith('.jsonl'))
         throw new Error(
           `${this.hfRepo}: ${path} is not a JSON Lines file, and this port reads only JSON Lines.`,
@@ -200,24 +200,23 @@ export class RetrievalDatasetLoader {
     return rows;
   }
 
-  // The configs of the dataset card (get_dataset_config_names).
+  // The configs of the dataset card (get_dataset_config_names). A card with
+  // no front matter, or a config with no data files, throws in DatasetCard:
+  // this port does not infer data files.
   async #configs(): Promise<Map<string, Config>> {
-    const configs = metadataConfigs(
-      readCardData(await this.#file('README.md')),
-    );
-    if (configs.length === 0)
+    const card = DatasetCard.parse(this.hfRepo, await this.#file('README.md'));
+    const names = card.names();
+    if (names.length === 0)
       throw new Error(
         `${this.hfRepo}: the dataset card names no configs, and this port does not infer data files.`,
       );
-    return new Map(
-      configs.map(({ name, dataFiles }) => {
-        if (dataFiles === null)
-          throw new Error(
-            `${this.hfRepo}: the config ${name} names no data files, and this port does not infer data files.`,
-          );
-        return [name, { splits: dataFiles }];
-      }),
-    );
+    const configs = new Map<string, Config>();
+    // dataFiles is undefined only for a name that names() does not give.
+    for (const name of names) {
+      const splits = card.dataFiles(name);
+      if (splits !== undefined) configs.set(name, { splits });
+    }
+    return configs;
   }
 
   async #file(path: string): Promise<string> {

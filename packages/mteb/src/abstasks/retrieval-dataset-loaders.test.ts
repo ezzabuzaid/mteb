@@ -6,8 +6,10 @@ import { test } from 'node:test';
 import { TemporaryFiles } from '@zukhruf/fs';
 import { TcpEndpoint } from '@zukhruf/net';
 import { HttpServer } from '@zukhruf/net/http';
+import { test as parameterized } from '@zukhruf/parameterized-test';
 
 import type { HubOptions } from '../dependencies/datasets.ts';
+import { RetrievalDatasetLoader } from './retrieval-dataset-loaders.ts';
 import { AbsTaskRetrieval } from './retrieval.ts';
 import { TaskMetadata } from './task-metadata.ts';
 
@@ -200,3 +202,46 @@ configs:
   );
   assert.deepEqual(server.requests(), []);
 });
+
+void parameterized.each(
+  [
+    {
+      name: 'a card without front matter',
+      card: '# A dataset\n',
+      error: /has no YAML front matter/u,
+    },
+    {
+      name: 'a card without configs',
+      card: '---\npretty_name: A dataset\n---\n',
+      error: /names no configs, and this port does not infer data files/u,
+    },
+    {
+      name: 'a config without data files',
+      card: '---\nconfigs:\n  - config_name: default\n---\n',
+      error: /names no data_files/u,
+    },
+  ],
+  ({ name, card, error }) =>
+    test(`${name} throws, because the loader does not infer data files`, async () => {
+      await using cache = await new TemporaryFiles().directory(
+        'mteb-datasets-',
+      );
+      await using folder = await new TemporaryFiles().directory(
+        'mteb-folder-',
+        {
+          files: {
+            'README.md': card,
+            'corpus.jsonl': jsonl([{ _id: 'p1', text: 'A document.' }]),
+          },
+        },
+      );
+      const loader = new RetrievalDatasetLoader({
+        hfRepo: folder.path,
+        revision: '1',
+        cacheDir: cache.path,
+        split: 'dev',
+      });
+
+      await assert.rejects(loader.load(), error);
+    }),
+);

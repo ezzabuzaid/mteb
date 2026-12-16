@@ -637,11 +637,9 @@ export {
 }; // task metadata
 export {
   type Dataset,
-  type DatasetDict,
   type DatasetRow,
   type DatasetValue,
   type HubOptions,
-  loadDataset,
   renameColumn,
 }; // datasets
 export {

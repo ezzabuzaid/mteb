@@ -6,11 +6,9 @@ export {
 export { RetrievalDatasetLoader } from './abstasks/retrieval-dataset-loaders.ts';
 export {
   type Dataset,
-  type DatasetDict,
   type DatasetRow,
   type DatasetValue,
   type HubOptions,
-  loadDataset,
   renameColumn,
 } from './dependencies/datasets.ts';
 export { LockWarning } from './dependencies/lock-warning.ts';

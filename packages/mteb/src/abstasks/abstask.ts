@@ -1,10 +1,6 @@
 import { getHFHubCachePath } from '@huggingface/hub';
 
-import {
-  type Dataset,
-  type HubOptions,
-  loadDataset,
-} from '../dependencies/datasets.ts';
+import type { HubOptions } from '../dependencies/datasets.ts';
 import type {
   CrossEncoderProtocol,
   EncoderProtocol,
@@ -85,30 +81,10 @@ export abstract class AbsTask<SplitData = unknown> {
     this.datasetTransform();
   }
 
-  // The split data of each subset. A task whose split data is a Dataset
-  // returns loadDatasets(); AbsTaskRetrieval reads its own files.
+  // The split data of each subset; AbsTaskRetrieval reads its own files.
   protected abstract loadSplits(): Promise<
     Map<HFSubset, Map<string, SplitData>>
   >;
-
-  // load_dataset of the metadata (abstask.py:409-420): every split of the
-  // config of each subset of a multilingual task, or of the config that the
-  // metadata names.
-  protected async loadDatasets(): Promise<Map<HFSubset, Map<string, Dataset>>> {
-    const { path, revision, name, split } = this.metadata.dataset;
-    if (split !== undefined)
-      throw new Error(
-        `${this.metadata.name}: this port does not load one split of a dataset (dataset.split).`,
-      );
-    const load = async (config: string | null) =>
-      new Map(await loadDataset({ ...this.hub, path, revision, name: config }));
-    const dataset = new Map<HFSubset, Map<string, Dataset>>();
-    if (this.metadata.isMultilingual)
-      for (const subset of this.hfSubsets)
-        dataset.set(subset, await load(subset));
-    else dataset.set('default', await load(name ?? null));
-    return dataset;
-  }
 
   // A hook that a task overrides to change its data after loadData.
   datasetTransform(): void {}
