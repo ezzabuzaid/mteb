@@ -23,8 +23,11 @@ class SqliteEngine implements KeywordEngine {
   async load(documents: AsyncIterable<Document>) {
     const folder = await new TemporaryFiles().directory('beir-keyword-sqlite-');
     // The journal is off, as in the probe of ADR 0018: the file is thrown away.
+    // SqliteKeywordIndex loads @zukhruf/retrieval's native scoring into this
+    // connection, so it must allow extensions.
     const database = open(join(folder.path, 'passages.sqlite'), {
       journal: new UnchangedJournal(),
+      allowExtension: true,
     });
     this.#opened.push({ database, folder });
     database.exec(`
