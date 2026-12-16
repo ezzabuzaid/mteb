@@ -5,6 +5,7 @@
   "type": "module",
   "description": "The BEIR runs of @zukhruf/retrieval ADR 0018 on promptfoo: the keyword retriever of SQLite, Postgres and SQL Server on SciFact, NFCorpus and TREC-COVID, scored by @zukhruf/evals/ranking.",
   "dependencies": {
+    "@huggingface/hub": "^2.18.1",
     "@zukhruf/evals": "^0.8.595",
     "@zukhruf/fs": "^0.8.595",
     "@zukhruf/retrieval": "^0.8.279",

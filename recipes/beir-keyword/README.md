@@ -10,7 +10,7 @@ Each retriever runs at topK 100 with one match: `CommonTermsMatch` with `cutoffF
 
 ## Data
 
-`beir.ts` downloads MTEB's copy of each set from the HuggingFace Hub. It reads each set at the revision that MTEB 2.26.28 pins for that task:
+`beir.ts` reads MTEB's copy of each set from the HuggingFace Hub. It reads each set at the revision that MTEB 2.26.28 pins for that task:
 
 | Set        | Repository        | Revision                                   |
 | ---------- | ----------------- | ------------------------------------------ |
@@ -18,14 +18,9 @@ Each retriever runs at topK 100 with one match: `CommonTermsMatch` with `cutoffF
 | nfcorpus   | `mteb/nfcorpus`   | `ec0fa4fe99da2ff19ca1214b7966684033a58814` |
 | trec-covid | `mteb/trec-covid` | `bb9466bac8153a0349341eb1b22e06409e78ef4e` |
 
-It reads `corpus.jsonl`, `queries.jsonl` and `qrels/test.tsv`. A document is its title and its text joined by a space. A test is a query with at least one judgment.
+It reads the test split with `BeirLayout` of `@zukhruf/evals/ranking` through `HfFileSystem` of `@zukhruf/fs/hugging-face`. A document is its title and its text joined by a space. A test is a query with at least one judgment.
 
-Install the repository once, from its root, with `npm install`. Then, from this folder:
-
-```sh
-export BEIR_DATA=/path/to/datasets
-node beir.ts scifact nfcorpus trec-covid
-```
+The first read of a set downloads it into the cache folder of huggingface_hub, which `HF_HUB_CACHE` or `HF_HOME` moves as they move Python's. A later read finds it there and sends no request. Install the repository once, from its root, with `npm install`.
 
 ## Run
 

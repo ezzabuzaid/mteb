@@ -2,7 +2,6 @@
 // retriever, with the match of its engine at topK 100, on one BEIR set, one
 // query at a time:
 //
-//   node beir.ts scifact
 //   BEIR_SET=scifact npx promptfoo eval -c promptfooconfig.ts --filter-providers sqlite -o sqlite-scifact.json
 //   node scores.ts sqlite-scifact.json
 import { scorers } from './scorers.ts';
