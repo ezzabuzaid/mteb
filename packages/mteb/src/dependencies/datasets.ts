@@ -1,20 +1,13 @@
-import {
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  renameSync,
-  statSync,
-  writeFileSync,
-} from 'node:fs';
-import { homedir } from 'node:os';
-import { dirname, join, posix } from 'node:path';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, posix } from 'node:path';
 import { gunzipSync } from 'node:zlib';
 
+import { listFiles } from '@huggingface/hub';
 import { parquetMetadata, parquetReadObjects, parquetSchema } from 'hyparquet';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
+import { HfFileSystem } from '@zukhruf/fs/hugging-face';
 import { compareStrings } from '@zukhruf/python';
 
 // The part of the HuggingFace datasets library (version 5.1.0) that
@@ -23,7 +16,7 @@ import { compareStrings } from '@zukhruf/python';
 // when the card has no configs (datasets/data_files.py), the builder that each
 // file extension picks (datasets/load.py), and the json and parquet builders
 // (datasets/packaged_modules/{json,parquet}). A repository is a folder on
-// disk or a dataset repository of the HuggingFace Hub at a revision.
+// disk or a dataset repository of the HuggingFace Hub at a commit.
 // Other file formats, archives other than gzip, scripts, streaming and the
 // split verification of the card are not ported: they throw.
 
@@ -48,22 +41,15 @@ export type Dataset = {
 // The splits of one config, in the order of its data files.
 export type DatasetDict = ReadonlyMap<string, Dataset>;
 
-// Where the files of the HuggingFace Hub come from and where they stay.
+// Where the files of the HuggingFace Hub come from and where they stay: the
+// options of @huggingface/hub, whose cache folder has the layout of
+// huggingface_hub's (getHFHubCachePath gives the one of HF_HUB_CACHE or
+// HF_HOME).
 export type HubOptions = {
   // The origin of the Hub, as the HF_ENDPOINT variable of huggingface_hub.
-  readonly endpoint?: string;
-  // The folder of the downloaded files: <folder>/<repository>/<revision>/<path>.
-  readonly cacheFolder?: string;
+  readonly hubUrl?: string;
+  readonly cacheDir: string;
 };
-
-const DEFAULT_ENDPOINT = 'https://huggingface.co';
-
-export const DEFAULT_DATASET_CACHE = join(
-  homedir(),
-  '.cache',
-  'mteb',
-  'datasets',
-);
 
 // The files of a dataset: a folder on disk or a repository of the Hub.
 export type DatasetRepository = {
@@ -120,79 +106,49 @@ class FolderRepository implements DatasetRepository {
   }
 }
 
+// A dataset repository of the Hub at a 40-character commit. Its files come
+// through HfFileSystem, which keeps them in the cache folder, so a file read
+// once is read again with no request.
 class HubRepository implements DatasetRepository {
   readonly path: string;
   readonly #revision: string;
-  readonly #endpoint: string;
-  readonly #cacheFolder: string;
+  readonly #endpoint: { readonly hubUrl?: string };
+  readonly #files: HfFileSystem;
 
   constructor(
     options: HubOptions & { readonly path: string; readonly revision: string },
   ) {
     this.path = options.path;
     this.#revision = options.revision;
-    this.#endpoint = options.endpoint ?? DEFAULT_ENDPOINT;
-    this.#cacheFolder = options.cacheFolder ?? DEFAULT_DATASET_CACHE;
+    this.#endpoint =
+      options.hubUrl === undefined ? {} : { hubUrl: options.hubUrl };
+    this.#files = new HfFileSystem({
+      ...this.#endpoint,
+      repo: { type: 'dataset', name: options.path },
+      revision: options.revision,
+      cacheDir: options.cacheDir,
+    });
   }
 
   // HfFileSystem.find lists the tree of the repository at the revision
   // (huggingface_hub hf_api.py:4023, list_repo_tree with recursive=True,
-  // expand=False), page by page through the Link header (utils/_pagination.py).
+  // expand=False). As in Python, the listing stays in memory only.
   async files(): Promise<readonly string[]> {
-    const cached = join(
-      this.#cacheFolder,
-      this.path,
-      `${this.#revision}.files.json`,
-    );
-    if (existsSync(cached))
-      return z
-        .array(z.string())
-        .parse(JSON.parse(readFileSync(cached, 'utf8')));
     const files: string[] = [];
-    let url: string | null =
-      `${this.#endpoint}/api/datasets/${this.path}/tree/${encodeURIComponent(this.#revision)}?recursive=true&expand=false`;
-    while (url !== null) {
-      const response = await fetch(url);
-      if (!response.ok)
-        throw new Error(`${url}: ${response.status} ${response.statusText}`);
-      for (const entry of treeSchema.parse(await response.json()))
-        if (entry.type === 'file') files.push(entry.path);
-      url = nextPage(response.headers.get('link'));
-    }
-    files.sort(compareStrings);
-    keep(cached, JSON.stringify(files));
-    return files;
+    for await (const entry of listFiles({
+      ...this.#endpoint,
+      repo: { type: 'dataset', name: this.path },
+      revision: this.#revision,
+      recursive: true,
+    }))
+      if (entry.type === 'file') files.push(entry.path);
+    return files.sort(compareStrings);
   }
 
-  // A file at the revision, from the cache or the Hub.
   async read(path: string): Promise<Uint8Array> {
-    const cached = join(this.#cacheFolder, this.path, this.#revision, path);
-    if (existsSync(cached)) return readFileSync(cached);
-    const url = `${this.#endpoint}/datasets/${this.path}/resolve/${encodeURIComponent(this.#revision)}/${path.split('/').map(encodeURIComponent).join('/')}`;
-    const response = await fetch(url);
-    if (!response.ok)
-      throw new Error(`${url}: ${response.status} ${response.statusText}`);
-    const bytes = new Uint8Array(await response.arrayBuffer());
-    keep(cached, bytes);
-    return bytes;
+    await using file = await this.#files.open(path);
+    return await file.readFile();
   }
-}
-
-const treeSchema = z.array(
-  z.looseObject({ type: z.string(), path: z.string() }),
-);
-
-function nextPage(link: string | null): string | null {
-  return /<([^>]+)>;\s*rel="next"/u.exec(link ?? '')?.[1] ?? null;
-}
-
-// Writes a file of the cache in one step, so that a reader never sees part
-// of it.
-function keep(path: string, data: string | Uint8Array): void {
-  mkdirSync(dirname(path), { recursive: true });
-  const partial = `${path}.${process.pid}.partial`;
-  writeFileSync(partial, data);
-  renameSync(partial, path);
 }
 
 // The YAML metadata of a dataset card (DatasetCard.load).

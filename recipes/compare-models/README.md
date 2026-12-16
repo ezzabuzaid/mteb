@@ -24,4 +24,4 @@ MTEB_TASK=ArguAna npx promptfoo eval -c promptfooconfig.ts -o arguana.json
 node scores.ts arguana.json
 ```
 
-The task downloads its dataset from the HuggingFace Hub once, to `~/.cache/mteb/datasets`. [docs/ported-from-mteb.md](../../packages/mteb/docs/ported-from-mteb.md) has the scores of an earlier run beside MTEB's.
+The task downloads its dataset from the HuggingFace Hub once, at the commit of its metadata, to the cache folder of huggingface_hub, which `HF_HUB_CACHE` or `HF_HOME` moves. [docs/ported-from-mteb.md](../../packages/mteb/docs/ported-from-mteb.md) has the scores of an earlier run beside MTEB's.

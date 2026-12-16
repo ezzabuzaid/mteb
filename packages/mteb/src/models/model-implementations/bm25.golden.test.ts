@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
-import { hash } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
+
+import { z } from 'zod';
 
 import { TemporaryFiles } from '@zukhruf/fs';
 import { TcpEndpoint } from '@zukhruf/net';
@@ -497,32 +500,74 @@ const subwordExpected: {
   };
 } = JSON.parse(readFileSync(join(SUBWORD_FOLDER, 'expected.json'), 'utf8'));
 
+// The commit of the tiny repository (TINY_COMMIT of generate.py).
+const TINY_COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
 // A stand-in for the HuggingFace Hub that serves tiny-tokenizer.json as the
-// tokenizer.json of the tiny repository at main, with the commit and the
-// sha256 of a file of Git LFS. Anything else is 404.
+// tokenizer.json of the tiny repository at TINY_COMMIT. It answers what
+// @huggingface/hub 2.18.1 sends for a file of a model at a commit: the
+// paths-info POST of its path, and the resolve GET of the file, first with
+// Range: bytes=0-0 and then whole. Anything else is 404.
 async function tinyHub() {
   const bytes = readFileSync(join(SUBWORD_FOLDER, 'tiny-tokenizer.json'));
-  const path = `/${subwordExpected.tiny_repository}/resolve/main/tokenizer.json`;
-  const server = await new HttpServer((request, response) => {
-    if (request.url !== path) {
+  const oid = createHash('sha1')
+    .update(`blob ${bytes.length}\0`)
+    .update(bytes)
+    .digest('hex');
+  const pathsInfo = `/api/models/${subwordExpected.tiny_repository}/paths-info/${TINY_COMMIT}`;
+  const resolve = `/${subwordExpected.tiny_repository}/resolve/${TINY_COMMIT}/tokenizer.json`;
+  const server = await new HttpServer(async (request, response) => {
+    const body = await text(request);
+    if (request.method === 'POST' && request.url === pathsInfo) {
+      const asked = z
+        .object({ paths: z.array(z.string()) })
+        .parse(JSON.parse(body)).paths;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(
+        JSON.stringify(
+          asked
+            .filter((path) => path === 'tokenizer.json')
+            .map((path) => ({ type: 'file', path, oid, size: bytes.length })),
+        ),
+      );
+      return;
+    }
+    if (request.method !== 'GET' || request.url !== resolve) {
       response.statusCode = 404;
       response.end('Entry not found');
       return;
     }
-    response.setHeader(
-      'X-Repo-Commit',
-      '0123456789abcdef0123456789abcdef01234567',
-    );
-    response.setHeader('X-Linked-Etag', `"${hash('sha256', bytes)}"`);
-    response.end(request.method === 'HEAD' ? undefined : bytes);
+    if (request.headers.range === 'bytes=0-0') {
+      response.writeHead(206, {
+        'Content-Range': `bytes 0-0/${bytes.length}`,
+        ETag: `"${oid}"`,
+      });
+      response.end(bytes.subarray(0, 1));
+      return;
+    }
+    response.writeHead(200, { ETag: `"${oid}"` });
+    response.end(bytes);
   }).serve(new TcpEndpoint());
   return server;
 }
 
 test('the metadata of mteb/baseline-bm25s-subword is the metadata of MTEB, field for field and in its order', () => {
+  const { tokenizer } = z
+    .object({ tokenizer: z.string() })
+    .parse(subwordExpected.model_meta['loader_kwargs']);
+
   assert.deepEqual(
     Object.entries(bm25SSubword.toDict()),
-    Object.entries(subwordExpected.model_meta),
+    Object.entries({
+      ...subwordExpected.model_meta,
+      // The port pins MTEB's tokenizer at a commit (docs/ported-from-mteb.md:94).
+      loader_kwargs: {
+        tokenizer: {
+          name: tokenizer,
+          revision: 'c1899de289a04d12100db370d81485cdf75e47ca',
+        },
+      },
+    }),
   );
 });
 
@@ -539,8 +584,8 @@ test('a tokenizer of the Hub gives the tokens of Python tokenizers for each text
   await using server = await tinyHub();
   await using cache = await new TemporaryFiles().directory('mteb-bm25-');
   const tokenizer = await Tokenizer.fromPretrained(
-    subwordExpected.tiny_repository,
-    { endpoint: server.origin, cacheFolder: cache.path },
+    { name: subwordExpected.tiny_repository, revision: TINY_COMMIT },
+    { hubUrl: server.origin, cacheDir: cache.path },
   );
 
   const tokens = subwordExpected.tiny_texts.map(({ text }) => ({
@@ -566,8 +611,8 @@ test('a tokenizer of the Hub as the tokenizer of BM25Search drops " " and "▁" 
   };
   const model = new BM25Search({
     modelMeta: bm25SSubword,
-    tokenizer: subwordExpected.tiny_repository,
-    hub: { endpoint: server.origin, cacheFolder: cache.path },
+    tokenizer: { name: subwordExpected.tiny_repository, revision: TINY_COMMIT },
+    hub: { hubUrl: server.origin, cacheDir: cache.path },
   });
 
   await model.index(

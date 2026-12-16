@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 import { gzipSync } from 'node:zlib';
 
@@ -46,6 +48,7 @@ test('each layout of data files loads the splits, columns and rows that load_dat
   const expected = expectedSchema.parse(
     JSON.parse(await readFile(join(FIXTURES, 'expected.json'), 'utf8')),
   );
+  await using cache = await new TemporaryFiles().directory('mteb-hub-');
   let loads = 0;
 
   for (const [folder, cases] of Object.entries(expected))
@@ -53,6 +56,7 @@ test('each layout of data files loads the splits, columns and rows that load_dat
       const dict = await loadDataset({
         path: join(FIXTURES, folder),
         revision: 'unused',
+        cacheDir: cache.path,
         name,
       });
 
@@ -75,34 +79,53 @@ test('a dataset of CSV files throws, because this port reads JSON and parquet fi
   await using folder = await new TemporaryFiles().directory('mteb-csv-', {
     files: { 'train.csv': 'a,b\n1,2\n' },
   });
+  await using cache = await new TemporaryFiles().directory('mteb-hub-');
 
   await assert.rejects(
-    loadDataset({ path: folder.path, revision: 'unused' }),
+    loadDataset({
+      path: folder.path,
+      revision: 'unused',
+      cacheDir: cache.path,
+    }),
     /reads JSON and parquet data files, not \.csv files/u,
   );
 });
 
-// A stand-in for the HuggingFace Hub, which CI cannot reach. It answers the
-// tree of the repository in two pages, as the Hub pages a long tree, and the
-// files at the revision; anything else is 404.
+const COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
+function gitBlobId(bytes: Uint8Array): string {
+  return createHash('sha1')
+    .update(`blob ${bytes.length}\0`)
+    .update(bytes)
+    .digest('hex');
+}
+
+// A stand-in for the HuggingFace Hub, which CI cannot reach, with one dataset
+// repository, org/pairs, at COMMIT. It answers what @huggingface/hub 2.18.1
+// sends: the tree of the repository in two pages, as the Hub pages a long
+// tree; the paths-info POST of a file; and the resolve GET of the file, first
+// with Range: bytes=0-0 and then whole. Anything else is 404.
 async function hub(files: Readonly<Record<string, Uint8Array>>): Promise<{
   readonly origin: string;
-  readonly requests: () => readonly string[];
+  // The requests for files, not for the tree.
+  readonly fileRequests: () => readonly string[];
   [Symbol.asyncDispose](): Promise<void>;
 }> {
-  const requests: string[] = [];
-  const tree = '/api/datasets/org/pairs/tree/rev1?recursive=true&expand=false';
+  const fileRequests: string[] = [];
+  const tree = `/api/datasets/org/pairs/tree/${COMMIT}?recursive=true&expand=false`;
+  const pathsInfo = `/api/datasets/org/pairs/paths-info/${COMMIT}`;
+  const resolve = `/datasets/org/pairs/resolve/${COMMIT}/`;
   const paths = Object.keys(files);
   const entries = (list: readonly string[]) =>
-    list.map((path) => ({ type: 'file', oid: 'x', path }));
-  const server = await new HttpServer((request, response) => {
+    list.map((path) => ({ type: 'file', oid: 'x', size: 1, path }));
+  const server = await new HttpServer(async (request, response) => {
     const url = request.url ?? '';
-    requests.push(url);
+    const body = await text(request);
     if (url === tree) {
       response.setHeader('Link', `<${origin()}${tree}&cursor=2>; rel="next"`);
       response.end(
         JSON.stringify([
-          { type: 'directory', oid: 'y', path: 'data' },
+          { type: 'directory', oid: 'y', size: 0, path: 'data' },
           ...entries(paths.slice(0, 1)),
         ]),
       );
@@ -112,21 +135,56 @@ async function hub(files: Readonly<Record<string, Uint8Array>>): Promise<{
       response.end(JSON.stringify(entries(paths.slice(1))));
       return;
     }
-    const prefix = '/datasets/org/pairs/resolve/rev1/';
-    const file = url.startsWith(prefix)
-      ? files[url.slice(prefix.length)]
-      : undefined;
-    if (file === undefined) {
-      response.statusCode = 404;
-      response.end('Entry not found');
+    fileRequests.push(`${request.method} ${url}`);
+    if (request.method === 'POST' && url === pathsInfo) {
+      const asked = z
+        .object({ paths: z.array(z.string()) })
+        .parse(JSON.parse(body)).paths;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(
+        JSON.stringify(
+          asked.flatMap((path) => {
+            const file = files[path];
+            return file === undefined
+              ? []
+              : [
+                  {
+                    type: 'file',
+                    path,
+                    oid: gitBlobId(file),
+                    size: file.length,
+                  },
+                ];
+          }),
+        ),
+      );
       return;
     }
+    const file =
+      request.method === 'GET' && url.startsWith(resolve)
+        ? files[decodeURIComponent(url.slice(resolve.length))]
+        : undefined;
+    if (file === undefined) {
+      response.writeHead(404, { 'X-Error-Code': 'EntryNotFound' });
+      response.end();
+      return;
+    }
+    const etag = `"${gitBlobId(file)}"`;
+    if (request.headers.range === 'bytes=0-0') {
+      response.writeHead(206, {
+        'Content-Range': `bytes 0-0/${file.length}`,
+        ETag: etag,
+      });
+      response.end(file.subarray(0, 1));
+      return;
+    }
+    response.writeHead(200, { ETag: etag });
     response.end(file);
   }).serve(new TcpEndpoint());
   const origin = () => server.origin;
   return {
     origin: server.origin,
-    requests: () => [...requests],
+    fileRequests: () => [...fileRequests],
     [Symbol.asyncDispose]: () => server.close(),
   };
 }
@@ -134,7 +192,7 @@ async function hub(files: Readonly<Record<string, Uint8Array>>): Promise<{
 const jsonl = (rows: readonly object[]) =>
   rows.map((row) => `${JSON.stringify(row)}\n`).join('');
 
-test('a Hub dataset without a card lists the files of its tree page by page, infers its splits, and loads again from the cache without a request', async () => {
+test('a Hub dataset without a card lists the files of its tree page by page, infers its splits, and reads its files again from the cache without a request', async () => {
   await using server = await hub({
     'test.json.gz': gzipSync(
       JSON.stringify([
@@ -149,9 +207,9 @@ test('a Hub dataset without a card lists the files of its tree page by page, inf
   await using cache = await new TemporaryFiles().directory('mteb-hub-');
   const options = {
     path: 'org/pairs',
-    revision: 'rev1',
-    endpoint: server.origin,
-    cacheFolder: cache.path,
+    revision: COMMIT,
+    hubUrl: server.origin,
+    cacheDir: cache.path,
   };
   const expected = [
     {
@@ -179,12 +237,12 @@ test('a Hub dataset without a card lists the files of its tree page by page, inf
   ];
 
   const first = await loadDataset(options);
-  const requests = server.requests().length;
+  const requests = server.fileRequests().length;
   const second = await loadDataset(options);
 
   assert.deepEqual(splitsOf(first), expected);
   assert.deepEqual(splitsOf(second), expected);
-  assert.equal(server.requests().length, requests);
+  assert.equal(server.fileRequests().length, requests);
 });
 
 // A task whose split data is a Dataset, as the task types other than

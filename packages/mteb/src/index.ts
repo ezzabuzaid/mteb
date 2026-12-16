@@ -5,7 +5,6 @@ export {
 } from './abstasks/retrieval.ts';
 export { RetrievalDatasetLoader } from './abstasks/retrieval-dataset-loaders.ts';
 export {
-  DEFAULT_DATASET_CACHE,
   type Dataset,
   type DatasetDict,
   type DatasetRow,

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
+
+import { z } from 'zod';
 
 import { TemporaryFiles } from '@zukhruf/fs';
 import { TcpEndpoint } from '@zukhruf/net';
@@ -59,23 +63,75 @@ configs:
     .join('\n'),
 };
 
-// The HuggingFace Hub cannot be reached in CI. This server answers the
-// resolve URLs of the Hub with the files above and counts the requests.
+function gitBlobId(content: string): string {
+  return createHash('sha1')
+    .update(`blob ${Buffer.byteLength(content)}\0${content}`)
+    .digest('hex');
+}
+
+// The HuggingFace Hub cannot be reached in CI. This server answers what
+// @huggingface/hub 2.18.1 sends for a file of mteb/arguana at its commit: the
+// paths-info POST of its path, and the resolve GET of the file, first with
+// Range: bytes=0-0 and then whole, with the files above. Anything else is
+// 404. It counts the requests.
 async function hub(): Promise<{
   readonly origin: string;
   readonly requests: () => string[];
   [Symbol.asyncDispose](): Promise<void>;
 }> {
+  const commit = 'c22ab2a51041ffd869aaddef7af8d8215647e41a';
+  const pathsInfo = `/api/datasets/mteb/arguana/paths-info/${commit}`;
+  const resolve = `/datasets/mteb/arguana/resolve/${commit}/`;
   const requests: string[] = [];
-  const server = await new HttpServer((request, response) => {
-    requests.push(request.url ?? '');
-    const match =
-      /^\/datasets\/mteb\/arguana\/resolve\/c22ab2a51041ffd869aaddef7af8d8215647e41a\/(.+)$/u.exec(
-        request.url ?? '',
+  const server = await new HttpServer(async (request, response) => {
+    const url = request.url ?? '';
+    requests.push(url);
+    const body = await text(request);
+    if (request.method === 'POST' && url === pathsInfo) {
+      const asked = z
+        .object({ paths: z.array(z.string()) })
+        .parse(JSON.parse(body)).paths;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(
+        JSON.stringify(
+          asked.flatMap((path) => {
+            const file = FILES[path];
+            return file === undefined
+              ? []
+              : [
+                  {
+                    type: 'file',
+                    path,
+                    oid: gitBlobId(file),
+                    size: Buffer.byteLength(file),
+                  },
+                ];
+          }),
+        ),
       );
-    const file = match?.[1] === undefined ? undefined : FILES[match[1]];
-    response.statusCode = file === undefined ? 404 : 200;
-    response.end(file ?? 'Not found');
+      return;
+    }
+    const file =
+      request.method === 'GET' && url.startsWith(resolve)
+        ? FILES[decodeURIComponent(url.slice(resolve.length))]
+        : undefined;
+    if (file === undefined) {
+      response.writeHead(404, { 'X-Error-Code': 'EntryNotFound' });
+      response.end();
+      return;
+    }
+    const bytes = Buffer.from(file);
+    const etag = `"${gitBlobId(file)}"`;
+    if (request.headers.range === 'bytes=0-0') {
+      response.writeHead(206, {
+        'Content-Range': `bytes 0-0/${bytes.length}`,
+        ETag: etag,
+      });
+      response.end(bytes.subarray(0, 1));
+      return;
+    }
+    response.writeHead(200, { ETag: etag });
+    response.end(bytes);
   }).serve(new TcpEndpoint());
   return {
     origin: server.origin,
@@ -101,7 +157,7 @@ test('a task loads its split from the files that the dataset card names, and kee
   await using server = await hub();
   await using cache = await new TemporaryFiles().directory('mteb-datasets-');
   const task = new ArguAna({
-    hub: { endpoint: server.origin, cacheFolder: cache.path },
+    hub: { hubUrl: server.origin, cacheDir: cache.path },
   });
 
   await task.loadData();
@@ -131,7 +187,7 @@ test('a task loads its split from the files that the dataset card names, and kee
 test('a second load reads the files from the cache and asks the Hub nothing', async () => {
   await using server = await hub();
   await using cache = await new TemporaryFiles().directory('mteb-datasets-');
-  const options = { hub: { endpoint: server.origin, cacheFolder: cache.path } };
+  const options = { hub: { hubUrl: server.origin, cacheDir: cache.path } };
   await new ArguAna(options).loadData();
   const asked = server.requests().length;
 

@@ -93,7 +93,7 @@ configs:
   const options = {
     path: folder.path,
     revision: '1',
-    hub: { endpoint: server.origin, cacheFolder: cache.path },
+    hub: { hubUrl: server.origin, cacheDir: cache.path },
   };
   await new FolderTask(options).loadData();
   await writeFile(
@@ -173,7 +173,7 @@ configs:
   const task = new FolderTask({
     path: folder.path,
     revision: 'a-revision-the-hub-does-not-have',
-    hub: { endpoint: server.origin, cacheFolder: cache.path },
+    hub: { hubUrl: server.origin, cacheDir: cache.path },
   });
 
   await task.loadData();

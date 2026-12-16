@@ -1,3 +1,5 @@
+import { getHFHubCachePath } from '@huggingface/hub';
+
 import {
   type Dataset,
   type HubOptions,
@@ -55,7 +57,7 @@ export abstract class AbsTask<SplitData = unknown> {
     readonly hub?: HubOptions;
   }) {
     this.metadata = options.metadata;
-    this.hub = options.hub ?? {};
+    this.hub = options.hub ?? { cacheDir: getHFHubCachePath() };
     this.hfSubsets = [...this.metadata.hfSubsets];
     taskNameToPrompt.set(this.metadata.name, this.abstaskPrompt);
   }

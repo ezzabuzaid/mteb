@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { test } from 'node:test';
 
 import type { EmbeddingModelV4 } from '@ai-sdk/provider';
+import { z } from 'zod';
 
 import { TemporaryFiles } from '@zukhruf/fs';
 import { TcpEndpoint } from '@zukhruf/net';
@@ -52,16 +55,72 @@ configs:
   }),
 };
 
-// The HuggingFace Hub cannot be reached in CI.
+function gitBlobId(content: string): string {
+  return createHash('sha1')
+    .update(`blob ${Buffer.byteLength(content)}\0${content}`)
+    .digest('hex');
+}
+
+// The HuggingFace Hub cannot be reached in CI. This server answers what
+// @huggingface/hub 2.18.1 sends for a file of a dataset at a commit: the
+// paths-info POST of its path, and the resolve GET of the file, first with
+// Range: bytes=0-0 and then whole. Anything else is 404.
 async function hub(): Promise<{
   readonly origin: string;
   [Symbol.asyncDispose](): Promise<void>;
 }> {
-  const server = await new HttpServer((request, response) => {
-    const path = /\/resolve\/[0-9a-f]+\/(.+)$/u.exec(request.url ?? '')?.[1];
-    const file = path === undefined ? undefined : FILES[path];
-    response.statusCode = file === undefined ? 404 : 200;
-    response.end(file ?? 'Not found');
+  const server = await new HttpServer(async (request, response) => {
+    const url = request.url ?? '';
+    const body = await text(request);
+    if (
+      request.method === 'POST' &&
+      /^\/api\/datasets\/.+\/paths-info\/[0-9a-f]{40}$/u.test(url)
+    ) {
+      const asked = z
+        .object({ paths: z.array(z.string()) })
+        .parse(JSON.parse(body)).paths;
+      response.setHeader('Content-Type', 'application/json');
+      response.end(
+        JSON.stringify(
+          asked.flatMap((path) => {
+            const file = FILES[path];
+            return file === undefined
+              ? []
+              : [
+                  {
+                    type: 'file',
+                    path,
+                    oid: gitBlobId(file),
+                    size: Buffer.byteLength(file),
+                  },
+                ];
+          }),
+        ),
+      );
+      return;
+    }
+    const path = /\/resolve\/[0-9a-f]{40}\/(.+)$/u.exec(url)?.[1];
+    const file =
+      request.method === 'GET' && path !== undefined
+        ? FILES[decodeURIComponent(path)]
+        : undefined;
+    if (file === undefined) {
+      response.writeHead(404, { 'X-Error-Code': 'EntryNotFound' });
+      response.end();
+      return;
+    }
+    const bytes = Buffer.from(file);
+    const etag = `"${gitBlobId(file)}"`;
+    if (request.headers.range === 'bytes=0-0') {
+      response.writeHead(206, {
+        'Content-Range': `bytes 0-0/${bytes.length}`,
+        ETag: etag,
+      });
+      response.end(bytes.subarray(0, 1));
+      return;
+    }
+    response.writeHead(200, { ETag: etag });
+    response.end(bytes);
   }).serve(new TcpEndpoint());
   return {
     origin: server.origin,
@@ -115,7 +174,7 @@ test('EmbeddingGemma 2 embeds a query as "task: <instruction of the task> | quer
   const encoder = embeddingGemma2.loadModel({ model });
 
   await answerEachTest(
-    new ArguAna({ hub: { endpoint: server.origin, cacheFolder: cache.path } }),
+    new ArguAna({ hub: { hubUrl: server.origin, cacheDir: cache.path } }),
     encoder,
   );
 
@@ -133,7 +192,7 @@ test('Qwen3-Embedding puts "Instruct: <prompt of the task>\\nQuery:" before a qu
   const { model, texts } = recordingModel();
 
   await answerEachTest(
-    new ArguAna({ hub: { endpoint: server.origin, cacheFolder: cache.path } }),
+    new ArguAna({ hub: { hubUrl: server.origin, cacheDir: cache.path } }),
     qwen3Embedding0B6.loadModel({ model }),
   );
 

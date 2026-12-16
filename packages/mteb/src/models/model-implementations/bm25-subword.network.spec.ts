@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import { getHFHubCachePath } from '@huggingface/hub';
+
 import { test } from '@zukhruf/parameterized-test';
 
 import { AbsTaskRetrieval } from '../../abstasks/retrieval.ts';
@@ -12,10 +14,10 @@ import { mtebScoresByProvider } from '../../testing/mteb-scores-by-provider.ts';
 import type { ISOLanguageScript } from '../../types/metadata.ts';
 import { type BM25Kwargs, bm25SSubword } from './bm25.ts';
 
-// The tests of this file read tokenizer.json of Qwen/Qwen3-0.6B at "main"
-// from the HuggingFace Hub, as MTEB does, into the default cache. nx runs
-// them in the target test-network, without the nx cache, because the file
-// can change on the Hub with no change in this repository.
+// The tests of this file read tokenizer.json of Qwen/Qwen3-0.6B at the
+// commit of the fixtures from the HuggingFace Hub into the cache folder of
+// huggingface_hub, as mteb/baseline-bm25s-subword does. nx runs them in the
+// target test-network, without the nx cache, because they need the Hub.
 //
 // fixtures/bm25-subword/ holds what MTEB gave with the same file: the tokens
 // and ids of each text, and the scores and main score of each run of
@@ -25,6 +27,7 @@ const FIXTURES = join(import.meta.dirname, 'fixtures');
 
 const expected: {
   readonly repository: string;
+  readonly commit: string;
   readonly texts: readonly {
     readonly text: string;
     readonly tokens: readonly string[];
@@ -60,7 +63,10 @@ class FolderTask extends AbsTaskRetrieval {
 }
 
 test('the tokenizer of Qwen3 gives the tokens and ids of Python tokenizers for each text', async () => {
-  const tokenizer = await Tokenizer.fromPretrained(expected.repository, {});
+  const tokenizer = await Tokenizer.fromPretrained(
+    { name: expected.repository, revision: expected.commit },
+    { cacheDir: getHFHubCachePath() },
+  );
 
   const encodings = expected.texts.map(({ text }) => ({
     text,

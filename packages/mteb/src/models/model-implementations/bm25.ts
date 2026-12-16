@@ -1,8 +1,10 @@
 // mteb/models/model_implementations/bm25.py: MTEB's BM25 baselines
 // mteb/baseline-bm25s, with the stopwords, the stemmer and the tokenizer of
 // the language of the task, and mteb/baseline-bm25s-subword, with the
-// tokenizer of Qwen/Qwen3-0.6B. The tokenizer can also be a function or the
-// name of another tokenizer of the HuggingFace Hub.
+// tokenizer of Qwen/Qwen3-0.6B at a pinned commit. The tokenizer can also be
+// a function or another repository of the HuggingFace Hub at a commit.
+import { getHFHubCachePath } from '@huggingface/hub';
+
 import type { TaskMetadata } from '../../abstasks/task-metadata.ts';
 import { combineQueriesWithInstructionText } from '../../create-dataloaders.ts';
 import {
@@ -26,7 +28,10 @@ import {
 } from '../../dependencies/bm25s.ts';
 import type { HubOptions } from '../../dependencies/datasets.ts';
 import { Stemmer } from '../../dependencies/pystemmer.ts';
-import { Tokenizer } from '../../dependencies/tokenizers.ts';
+import {
+  type PretrainedTokenizer,
+  Tokenizer,
+} from '../../dependencies/tokenizers.ts';
 import type {
   CorpusDatasetType,
   QueryDatasetType,
@@ -320,7 +325,7 @@ export type BM25Kwargs = LoadKwargs & {
   readonly stopwords?: StopwordsKey;
   readonly stemmer_language?: string;
   readonly freq_threshold?: number;
-  readonly tokenizer?: string | CustomTokenizer;
+  readonly tokenizer?: PretrainedTokenizer | CustomTokenizer;
   readonly k1?: number;
   readonly b?: number;
   readonly delta?: number;
@@ -349,21 +354,21 @@ export class BM25Search implements SearchProtocol {
   readonly #stopwords: StopwordsKey | undefined;
   readonly #stemmerLanguage: string | undefined;
   readonly #freqThreshold: number;
-  readonly #tokenizer: string | CustomTokenizer | undefined;
+  readonly #tokenizer: PretrainedTokenizer | CustomTokenizer | undefined;
   readonly #hub: HubOptions;
   #index: IndexState = { kind: 'empty' };
 
   // stopwords and stemmerLanguage replace those of the language of the task.
   // A tokenizer drops the language: the documents get no stemmer, and the
   // stopwords from document frequencies unless stopwords names a list. A
-  // string as the tokenizer names a tokenizer.json of the HuggingFace Hub,
-  // which hub reads.
+  // repository and a commit as the tokenizer name a tokenizer.json of the
+  // HuggingFace Hub, which hub reads.
   constructor(options: {
     readonly modelMeta: ModelMeta;
     readonly stopwords?: StopwordsKey | undefined;
     readonly stemmerLanguage?: string | undefined;
     readonly freqThreshold?: number | undefined;
-    readonly tokenizer?: string | CustomTokenizer | undefined;
+    readonly tokenizer?: PretrainedTokenizer | CustomTokenizer | undefined;
     readonly hub?: HubOptions;
     readonly k1?: number;
     readonly b?: number;
@@ -375,7 +380,7 @@ export class BM25Search implements SearchProtocol {
     this.#stemmerLanguage = options.stemmerLanguage;
     this.#freqThreshold = options.freqThreshold ?? 0.9;
     this.#tokenizer = options.tokenizer;
-    this.#hub = options.hub ?? {};
+    this.#hub = options.hub ?? { cacheDir: getHFHubCachePath() };
     this.k1 = options.k1 ?? 1.5;
     this.b = options.b ?? 0.75;
     this.delta = options.delta ?? 0.5;
@@ -387,7 +392,8 @@ export class BM25Search implements SearchProtocol {
   // tokenizer once, when it makes the model; here each index reads it.
   async #resolveTokenizer(): Promise<CustomTokenizer | undefined> {
     const tokenizer = this.#tokenizer;
-    if (typeof tokenizer !== 'string') return tokenizer;
+    if (tokenizer === undefined || typeof tokenizer === 'function')
+      return tokenizer;
     const hfTokenizer = await Tokenizer.fromPretrained(tokenizer, this.#hub);
     return (text) =>
       hfTokenizer
@@ -622,7 +628,12 @@ export const bm25S = new ModelMeta<BM25Kwargs, BM25Search>({
 
 export const bm25SSubword = new ModelMeta<BM25Kwargs, BM25Search>({
   loader: bm25Loader,
-  loaderKwargs: { tokenizer: 'Qwen/Qwen3-0.6B' },
+  loaderKwargs: {
+    tokenizer: {
+      name: 'Qwen/Qwen3-0.6B',
+      revision: 'c1899de289a04d12100db370d81485cdf75e47ca',
+    },
+  },
   extraRequirementsGroups: ['bm25s'],
   name: 'mteb/baseline-bm25s-subword',
   modelType: ['sparse'],
