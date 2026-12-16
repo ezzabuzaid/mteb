@@ -35,23 +35,15 @@ It also ports the semantics of parts of these dependencies of MTEB:
   reads emissions.csv), Copyright (c) 2008-2011 AQR Capital Management,
   LLC, Lambda Foundry, Inc. and PyData Development Team, and 2011-2026 Open
   source contributors, BSD 3-Clause License.
-- datasets 5.1.0 (load_dataset of JSON and parquet files, and rename_column of
-  a Dataset), Copyright 2020 The HuggingFace
-  Datasets Authors, Apache License 2.0.
-- huggingface_hub 2.3.0 (list_repo_tree) and 2.4.0 (hf_hub_download of a
-  model file), Copyright 2020 The HuggingFace Team, Apache License 2.0.
+- datasets 5.1.0 (rename_column of a Dataset), Copyright 2020 The
+  HuggingFace Datasets Authors, Apache License 2.0.
 - tokenizers 0.23.3 (Tokenizer.from_pretrained and encode), Copyright 2020
   The HuggingFace Team, Apache License 2.0.
-- fsspec 2026.7.0 (glob_translate, which copies CPython's glob.translate),
-  Copyright (c) 2018, Martin Durant, BSD 3-Clause License.
 - codecarbon 2.8.4 (the emissions of private infrastructure and of GCP,
   the TDP table, RAPL files and powermetrics logs, the CSV output),
   Copyright (c) 2019 Mila,
   BCG Gamma, CometML, Haverford College, and Copyright (c) 2023 Code Carbon
   NGO, MIT License.
-
-The npm dependency hyparquet (Hyperparam, MIT License) reads the parquet
-files. The package does not include its code.
 
 The npm dependency heap (Xueqiao Xu, MIT License), a port of the heapq module
 of CPython, keeps the documents of a search. The package does not include its
