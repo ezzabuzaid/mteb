@@ -1,5 +1,6 @@
 import { Totals } from '@zukhruf/evals';
 import {
+  PromptfooCall,
   type PromptfooResult,
   PromptfooSamples,
 } from '@zukhruf/evals/promptfoo';
@@ -38,12 +39,13 @@ export class MtebScores {
         test: (result) => String(result.vars['queryId']),
         cases: new QrelsVarsCase(),
         answer: scoresOf,
-        // The scores read no response model.
-        responseModel: () => undefined,
+        // A retriever calls no model.
+        call: new PromptfooCall(),
       }),
     ];
     const totals = new Totals();
-    for (const { scorecard, weight } of samples) totals.add(scorecard, weight);
+    for (const { scorecard, case: qrels } of samples)
+      totals.add(scorecard, qrels.weight);
     // MTEB scores a task at its k values only.
     const names = retrievalScoreNames.filter((name) =>
       task.kValues.includes(Number(name.slice(name.lastIndexOf('_') + 1))),

@@ -1,6 +1,6 @@
 # Copied code
 
-This package keeps one copy inside the package: the reader of a file of the HuggingFace Hub. Its copy of the paired bootstrap of the information-filtering evals went with its statistics ([mteb ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)); `PairedBootstrap` of `@zukhruf/evals` compares two promptfoo runs.
+This package keeps one copy inside the package: the reader of a file of the HuggingFace Hub. Its copy of the paired bootstrap of the information-filtering evals went with its statistics ([mteb ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)); `PairedComparison` of `@zukhruf/evals` compares two promptfoo runs.
 
 ## The Hub file reader, inside this package
 

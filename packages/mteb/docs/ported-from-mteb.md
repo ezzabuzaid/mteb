@@ -114,7 +114,7 @@ The package has the core and the retrieval and reranking tasks, for text. It als
 
 ## Not from MTEB
 
-MTEB has no significance test and no report. The paired bootstrap test (`src/significance/`) and the report (`src/report/`, the subpath `@zukhruf/mteb/report`) of this package went on 2026-11-30 ([ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)). `PairedBootstrap` of `@zukhruf/evals` compares two promptfoo runs, and `Cutoffs` and `TestScores` of `@zukhruf/evals/report` draw the depth view and the queries view of the report. The view that ranks many models against one baseline is gone until #6763.
+MTEB has no significance test and no report. The paired bootstrap test (`src/significance/`) and the report (`src/report/`, the subpath `@zukhruf/mteb/report`) of this package went on 2026-11-30 ([ADR 0004](./adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)). `PairedComparison` of `@zukhruf/evals` compares two promptfoo runs, and `Cutoffs` and `TestScores` of `@zukhruf/evals/report` draw the depth view and the queries view of the report. The view that ranks many models against one baseline is gone until #6763.
 
 MTEB does not run on promptfoo. `src/promptfoo/` (the subpath `@zukhruf/mteb/promptfoo`) is not a port, and a change in MTEB does not change it.
 

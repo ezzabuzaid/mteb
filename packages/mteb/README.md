@@ -420,7 +420,7 @@ Serve the model so that it takes the longest text of a task whole. llama.cpp ref
 
 A task downloads its files once, to `~/.cache/mteb/datasets`. The keyword arguments of `loadModel`, but `model`, are experiment arguments: a quantized model has an experiment name apart from the full weights.
 
-To test if one model is better than another, and not only higher by chance, compare the two evals with `PairedBootstrap` of `@zukhruf/evals`. To draw them, use `Cutoffs` (a score at each cut-off) and `TestScores` (the score of each test in the two runs) of `@zukhruf/evals/report` ([evals report ADR 0007](https://github.com/JanuaryLabs/zukhruf/blob/main/packages/evals/docs/adr/report/0007-cutoffs-draws-a-score-at-each-cut-off-and-test-scores-draws-each-tests-score-in-two-runs.md)). The recipe [recipes/compare-runs/](../../recipes/compare-runs/) does both.
+To test if one model is better than another, and not only higher by chance, compare the two evals with `PairedComparison` of `@zukhruf/evals`. To draw them, use `Cutoffs` (a score at each cut-off) and `TestScores` (the score of each test in the two runs) of `@zukhruf/evals/report` ([evals report ADR 0007](https://github.com/JanuaryLabs/zukhruf/blob/main/packages/evals/docs/adr/report/0007-cutoffs-draws-a-score-at-each-cut-off-and-test-scores-draws-each-tests-score-in-two-runs.md)). The recipe [recipes/compare-runs/](../../recipes/compare-runs/) does both.
 
 ## Track the CO₂ emissions of an eval
 
@@ -482,7 +482,7 @@ A failure that no caller waits for is a process warning, in the shape of [zukhru
 ## What the package does not do
 
 - **It does not write or read MTEB's result files.** A promptfoo eval keeps its rows, and `MtebScores` reads them. A second eval of a model on a task runs again; the embedding cache keeps its embeddings ([ADR 0004](./docs/adr/0004-the-package-runs-its-retrieval-evals-on-promptfoo-and-keeps-no-runner-result-files-or-report.md)).
-- **It does not test if a difference is more than chance.** `PairedBootstrap` of `@zukhruf/evals` compares two promptfoo runs (ADR 0004).
+- **It does not test if a difference is more than chance.** `PairedComparison` of `@zukhruf/evals` compares two promptfoo runs (ADR 0004).
 - **It does not draw a report.** `Cutoffs` and `TestScores` of `@zukhruf/evals/report` draw the depth view and the queries view. A view that ranks many models against one baseline waits for #6763 (ADR 0004).
 - **It does not time the phases of a run.** promptfoo records the latency of each call (ADR 0004).
 - **It does not run the other task families of MTEB.** Use Python MTEB 2.26.28 for them ([ADR 0003](./docs/adr/0003-the-package-keeps-the-retrieval-and-reranking-tasks-only.md)).

@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 import { Totals } from '@zukhruf/evals';
 import {
+  PromptfooCall,
   type PromptfooResult,
   PromptfooSamples,
 } from '@zukhruf/evals/promptfoo';
@@ -24,13 +25,13 @@ const nearestRank = new InvertedCdf();
 for (const label of new Set(results.map(({ provider }) => provider.label))) {
   const rows = results.filter(({ provider }) => provider.label === label);
   const totals = new Totals();
-  for (const { scorecard, weight } of new PromptfooSamples(rows, {
+  for (const { scorecard, case: qrels } of new PromptfooSamples(rows, {
     test: (result) => String(result.vars['queryId']),
     cases: new QrelsVarsCase(),
     answer: (answer) => answer,
-    responseModel: () => undefined,
+    call: new PromptfooCall(),
   }))
-    totals.add(scorecard, weight);
+    totals.add(scorecard, qrels.weight);
   const latencies = rows
     .map(({ latencyMs }) => latencyMs)
     .sort((a, b) => a - b);
