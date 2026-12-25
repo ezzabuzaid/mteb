@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DatasetCard } from '@zukhruf/evals/hugging-face';
+import { DatasetCard } from '@zukhruf/hugging-face';
 
 import {
   type DatasetRepository,
@@ -200,21 +200,22 @@ export class RetrievalDatasetLoader {
     return rows;
   }
 
-  // The configs of the dataset card (get_dataset_config_names). A card with
-  // no front matter, or a config with no data files, throws in DatasetCard:
-  // this port does not infer data files.
+  // The configs of the dataset card (get_dataset_config_names). This port does
+  // not infer data files, so a card with no configs (one with no front matter
+  // too) and a config with no data_files throw.
   async #configs(): Promise<Map<string, Config>> {
     const card = DatasetCard.parse(this.hfRepo, await this.#file('README.md'));
-    const names = card.names();
-    if (names.length === 0)
+    if (card.configs.length === 0)
       throw new Error(
         `${this.hfRepo}: the dataset card names no configs, and this port does not infer data files.`,
       );
     const configs = new Map<string, Config>();
-    // dataFiles is undefined only for a name that names() does not give.
-    for (const name of names) {
-      const splits = card.dataFiles(name);
-      if (splits !== undefined) configs.set(name, { splits });
+    for (const { name, patterns } of card.configs) {
+      if (patterns === undefined)
+        throw new Error(
+          `${this.hfRepo}: the config "${name}" names no data_files, and this port does not infer data files.`,
+        );
+      configs.set(name, { splits: patterns });
     }
     return configs;
   }

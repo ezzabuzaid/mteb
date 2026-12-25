@@ -208,7 +208,7 @@ void parameterized.each(
     {
       name: 'a card without front matter',
       card: '# A dataset\n',
-      error: /has no YAML front matter/u,
+      error: /names no configs, and this port does not infer data files/u,
     },
     {
       name: 'a card without configs',
